@@ -1,0 +1,9 @@
+node_modules/
+dist/
+.superpowers/
+.gradle/
+android/app/build/
+android/build/
+*.iml
+.DS_Store
+*.apk
