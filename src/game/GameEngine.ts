@@ -269,6 +269,14 @@ export class HeadlessGameSession {
     }
   }
 
+  handleVisibilityChange(hidden: boolean): boolean {
+    if (hidden && this.mode === 'PLAYING') {
+      this.pause();
+      return true;
+    }
+    return false;
+  }
+
   returnToMenu(): void {
     if (this.mode === 'PLAYING' || this.mode === 'PAUSED') {
       this.bankRunProgress();
@@ -444,6 +452,27 @@ export class HeadlessGameSession {
   }
 }
 
+export interface VisibilityAudioTarget {
+  suspend: () => void;
+  resume: () => void;
+}
+
+export function applyVisibilityTransition(
+  hidden: boolean,
+  mode: GameMode,
+  pauseRun: () => void,
+  audio: VisibilityAudioTarget,
+): void {
+  if (hidden) {
+    if (mode === 'PLAYING') {
+      pauseRun();
+    }
+    audio.suspend();
+  } else {
+    audio.resume();
+  }
+}
+
 export interface GameEngineCallbacks {
   onHudUpdate?: (snapshot: RunHudSnapshot) => void;
   onModeChange?: (mode: GameMode, snapshot: RunHudSnapshot) => void;
@@ -487,6 +516,7 @@ export class GameEngine {
 
   private readonly boundLoop: (nowMs: number) => void;
   private readonly boundResize: () => void;
+  private readonly boundVisibilityChange: () => void;
   private readonly boundPointerDown: (e: PointerEvent) => void;
   private readonly boundPointerMove: (e: PointerEvent) => void;
   private readonly boundPointerUp: (e: PointerEvent) => void;
@@ -553,6 +583,7 @@ export class GameEngine {
 
     this.boundLoop = (nowMs) => this.tick(nowMs);
     this.boundResize = () => this.handleResize();
+    this.boundVisibilityChange = () => this.handleVisibilityChange();
 
     this.boundPointerDown = (e) => {
       this.audio.unlock();
@@ -611,6 +642,9 @@ export class GameEngine {
     window.addEventListener('keydown', this.boundKeyDown);
     window.addEventListener('keyup', this.boundKeyUp);
     window.addEventListener('resize', this.boundResize);
+    if (typeof document !== 'undefined') {
+      document.addEventListener('visibilitychange', this.boundVisibilityChange);
+    }
 
     this.lastFrameMs = performance.now();
     this.rafId = requestAnimationFrame(this.boundLoop);
@@ -746,6 +780,22 @@ export class GameEngine {
     );
     this.renderer.setSize(width, height, false);
     this.speedLines.resize(width, height);
+  }
+
+  private handleVisibilityChange(): void {
+    if (this.disposed || typeof document === 'undefined') {
+      return;
+    }
+    const hidden = document.hidden;
+    applyVisibilityTransition(
+      hidden,
+      this.session.mode,
+      () => this.pause(),
+      this.audio,
+    );
+    if (!hidden) {
+      this.lastFrameMs = performance.now();
+    }
   }
 
   private tick(nowMs: number): void {
@@ -993,6 +1043,9 @@ export class GameEngine {
     window.removeEventListener('keydown', this.boundKeyDown);
     window.removeEventListener('keyup', this.boundKeyUp);
     window.removeEventListener('resize', this.boundResize);
+    if (typeof document !== 'undefined') {
+      document.removeEventListener('visibilitychange', this.boundVisibilityChange);
+    }
 
     this.speedLines.dispose();
     this.particles.dispose();

@@ -1,4 +1,4 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import { GAME_TITLE } from '../src/main';
 import { createDefaultSave, type SaveData } from '../src/data/storage';
 import { selectBestAnchor } from '../src/game/SwingPhysics';
@@ -7,6 +7,7 @@ import {
   COIN_PICKUP_RADIUS,
   DIAMOND_PICKUP_RADIUS,
   HeadlessGameSession,
+  applyVisibilityTransition,
   collectNearbyPickups,
   detectBiomeTransition,
 } from '../src/game/GameEngine';
@@ -217,5 +218,44 @@ describe('HeadlessGameSession', () => {
 
     session.returnToMenu();
     expect(session.getSnapshot().mode).toBe('MENU');
+  });
+
+  it('auto-pauses active runs on hidden visibility without changing MENU/PAUSED modes', () => {
+    const session = new HeadlessGameSession(createDefaultSave());
+    expect(session.handleVisibilityChange(true)).toBe(false);
+    expect(session.mode).toBe('MENU');
+
+    session.startRun(21);
+    expect(session.mode).toBe('PLAYING');
+
+    expect(session.handleVisibilityChange(true)).toBe(true);
+    expect(session.mode).toBe('PAUSED');
+
+    // Returning to foreground leaves run paused for player readiness
+    expect(session.handleVisibilityChange(false)).toBe(false);
+    expect(session.mode).toBe('PAUSED');
+  });
+});
+
+describe('applyVisibilityTransition', () => {
+  it('pauses active run and suspends audio when hidden, and resumes audio when visible', () => {
+    const pauseRun = vi.fn();
+    const audio = {
+      suspend: vi.fn(),
+      resume: vi.fn(),
+    };
+
+    applyVisibilityTransition(true, 'PLAYING', pauseRun, audio);
+    expect(pauseRun).toHaveBeenCalledTimes(1);
+    expect(audio.suspend).toHaveBeenCalledTimes(1);
+    expect(audio.resume).not.toHaveBeenCalled();
+
+    applyVisibilityTransition(true, 'MENU', pauseRun, audio);
+    expect(pauseRun).toHaveBeenCalledTimes(1);
+    expect(audio.suspend).toHaveBeenCalledTimes(2);
+
+    applyVisibilityTransition(false, 'PAUSED', pauseRun, audio);
+    expect(pauseRun).toHaveBeenCalledTimes(1);
+    expect(audio.resume).toHaveBeenCalledTimes(1);
   });
 });

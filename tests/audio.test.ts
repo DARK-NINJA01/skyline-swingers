@@ -65,6 +65,9 @@ function createMockAudioContext() {
     resume: vi.fn(async () => {
       ctx.state = 'running';
     }),
+    suspend: vi.fn(async () => {
+      ctx.state = 'suspended';
+    }),
     close: vi.fn(async () => {
       ctx.state = 'closed';
     }),
@@ -214,6 +217,8 @@ describe('AudioManager headless safety', () => {
     expect(() => audio.playRevive()).not.toThrow();
     expect(() => audio.playUiClick()).not.toThrow();
     expect(() => audio.playUnlock()).not.toThrow();
+    expect(() => audio.suspend()).not.toThrow();
+    expect(() => audio.resume()).not.toThrow();
     expect(() => audio.stopMusic()).not.toThrow();
     expect(() => audio.dispose()).not.toThrow();
   });
@@ -356,5 +361,60 @@ describe('AudioManager with mock AudioContext', () => {
 
     audio.dispose();
     expect(mockCtx.close).toHaveBeenCalledTimes(1);
+  });
+
+  it('suspends music scheduling, silences wind, and resumes music when musicPlaying is true', () => {
+    const audio = new AudioManager();
+    audio.unlock();
+    audio.update(55, 40, 1000, true);
+
+    const windGain = mockCtx._gains[3];
+    expect(windGain.gain.value).toBeGreaterThan(0);
+
+    audio.startMusic();
+    mockCtx.currentTime += 0.25;
+    vi.advanceTimersByTime(250);
+    const oscBeforeSuspend = mockCtx._oscillators.length;
+    expect(oscBeforeSuspend).toBeGreaterThan(0);
+
+    const resumeCallsBefore = mockCtx.resume.mock.calls.length;
+    audio.suspend();
+
+    expect(mockCtx.suspend).toHaveBeenCalledTimes(1);
+    expect(windGain.gain.value).toBe(0);
+
+    // No new oscillators scheduled while suspended (neither music nor SFX)
+    mockCtx.currentTime += 0.5;
+    vi.advanceTimersByTime(500);
+    audio.playAttach();
+    audio.update(55, 40, 1000, true);
+    expect(mockCtx._oscillators.length).toBe(oscBeforeSuspend);
+    expect(windGain.gain.value).toBe(0);
+
+    // Resuming restores AudioContext and continues music scheduling
+    audio.resume();
+    expect(mockCtx.resume.mock.calls.length).toBe(resumeCallsBefore + 1);
+
+    mockCtx.currentTime += 0.25;
+    vi.advanceTimersByTime(250);
+    expect(mockCtx._oscillators.length).toBeGreaterThan(oscBeforeSuspend);
+
+    audio.dispose();
+  });
+
+  it('does not start music on resume when musicPlaying is false', () => {
+    const audio = new AudioManager();
+    audio.unlock();
+
+    const oscBefore = mockCtx._oscillators.length;
+    audio.suspend();
+    expect(mockCtx.suspend).toHaveBeenCalledTimes(1);
+
+    audio.resume();
+    mockCtx.currentTime += 0.5;
+    vi.advanceTimersByTime(500);
+    expect(mockCtx._oscillators.length).toBe(oscBefore);
+
+    audio.dispose();
   });
 });

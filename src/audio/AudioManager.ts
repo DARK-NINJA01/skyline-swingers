@@ -111,6 +111,7 @@ export class AudioManager {
   private stepIndex = 0;
   private lastWindGain = -1;
   private lastWindFreq = -1;
+  private suspended = false;
   private disposed = false;
 
   unlock(): void {
@@ -121,14 +122,14 @@ export class AudioManager {
     if (!ctx) {
       return;
     }
-    if (ctx.state === 'suspended' && typeof ctx.resume === 'function') {
+    if (!this.suspended && ctx.state === 'suspended' && typeof ctx.resume === 'function') {
       try {
         void Promise.resolve(ctx.resume()).catch(() => {});
       } catch {
         // Ignore resume errors in restricted contexts
       }
     }
-    if (this.musicPlaying && this.schedulerTimer === null) {
+    if (!this.suspended && this.musicPlaying && this.schedulerTimer === null) {
       this.beginSchedulerLoop();
     }
   }
@@ -150,6 +151,9 @@ export class AudioManager {
       return;
     }
     this.musicPlaying = true;
+    if (this.suspended) {
+      return;
+    }
     const ctx = this.ctx;
     if (!ctx) {
       return;
@@ -166,8 +170,49 @@ export class AudioManager {
     this.stepIndex = 0;
   }
 
-  update(speed: number, altitude: number, distance: number, isPlaying: boolean): void {
+  suspend(): void {
     if (this.disposed) {
+      return;
+    }
+    this.suspended = true;
+    if (this.schedulerTimer !== null) {
+      clearInterval(this.schedulerTimer);
+      this.schedulerTimer = null;
+    }
+    if (this.ctx && this.windGain) {
+      const now = this.ctx.currentTime;
+      this.lastWindGain = 0;
+      this.windGain.gain.cancelScheduledValues?.(now);
+      this.windGain.gain.setTargetAtTime(0, now, 0.02);
+    }
+    if (this.ctx && typeof this.ctx.suspend === 'function') {
+      try {
+        void Promise.resolve(this.ctx.suspend()).catch(() => {});
+      } catch {
+        // Ignore suspend errors in restricted contexts
+      }
+    }
+  }
+
+  resume(): void {
+    if (this.disposed) {
+      return;
+    }
+    this.suspended = false;
+    if (this.ctx && typeof this.ctx.resume === 'function') {
+      try {
+        void Promise.resolve(this.ctx.resume()).catch(() => {});
+      } catch {
+        // Ignore resume errors in restricted contexts
+      }
+    }
+    if (this.musicPlaying && this.ctx && this.schedulerTimer === null) {
+      this.beginSchedulerLoop();
+    }
+  }
+
+  update(speed: number, altitude: number, distance: number, isPlaying: boolean): void {
+    if (this.disposed || this.suspended) {
       return;
     }
     this.intensity = computeMusicIntensity(speed, distance);
@@ -544,7 +589,7 @@ export class AudioManager {
   }
 
   private getReadySfxContext(): AudioContext | null {
-    if (this.disposed) {
+    if (this.disposed || this.suspended) {
       return null;
     }
     return this.ctx;
@@ -587,7 +632,7 @@ export class AudioManager {
   }
 
   private beginSchedulerLoop(): void {
-    if (!this.ctx || this.schedulerTimer !== null) {
+    if (!this.ctx || this.schedulerTimer !== null || this.suspended || this.disposed) {
       return;
     }
     this.nextNoteTime = this.ctx.currentTime + 0.02;
@@ -598,7 +643,7 @@ export class AudioManager {
   }
 
   private scheduleAhead(): void {
-    if (!this.musicPlaying || !this.ctx || !this.musicGain || this.disposed) {
+    if (!this.musicPlaying || this.suspended || !this.ctx || !this.musicGain || this.disposed) {
       return;
     }
 
