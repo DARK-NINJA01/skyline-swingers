@@ -6,7 +6,344 @@
     <title>Skyline Swingers</title>
   </head>
   <body>
-    <div id="app"></div>
+    <div id="app">
+      <!-- WebGL Canvas & SpeedLines host -->
+      <div id="canvas-host" aria-label="Skyline Swingers 3D Viewport"></div>
+
+      <!-- Main Menu Overlay (leaves center open for live 3D NYC skyline & hero showcase) -->
+      <section id="main-menu" class="overlay-screen" aria-label="Main Menu">
+        <header class="top-bar">
+          <div class="stat-pill stat-pill--best" title="Best Distance">
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+              <path fill="currentColor" d="M6 2h12v4a6 6 0 0 1-5 5.91V15h3v2H8v-2h3v-3.09A6 6 0 0 1 6 6V2Zm-3 2h2v3a3 3 0 0 1-2-2.83V4Zm16 0h2v.17A3 3 0 0 1 19 7V4ZM7 19h10v3H7v-3Z" />
+            </svg>
+            <span id="menu-best-distance" class="tabular-num">0 m</span>
+          </div>
+
+          <div class="currency-group">
+            <div class="stat-pill stat-pill--coin" title="Total Coins">
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+                <circle cx="12" cy="12" r="9" fill="currentColor" />
+                <circle cx="12" cy="12" r="5.5" fill="none" stroke="#92400e" stroke-width="1.8" />
+              </svg>
+              <span id="menu-total-coins" class="tabular-num">0</span>
+            </div>
+
+            <div class="stat-pill stat-pill--diamond" title="Total Diamonds">
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+                <path fill="currentColor" d="M12 2 4 9.5 12 22l8-12.5L12 2Zm0 3.1 4.6 4.4H7.4L12 5.1Z" />
+              </svg>
+              <span id="menu-total-diamonds" class="tabular-num">0</span>
+            </div>
+          </div>
+        </header>
+
+        <div class="menu-hero-title">
+          <p class="menu-kicker">NYC AERIAL ARCADE</p>
+          <h1 class="game-title">SKYLINE SWINGERS</h1>
+        </div>
+
+        <footer class="menu-bottom-dock">
+          <button id="btn-play" type="button" class="btn btn--primary btn--cta">
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+              <path fill="currentColor" d="M7 4v16l13-8L7 4Z" />
+            </svg>
+            <span>PLAY</span>
+          </button>
+
+          <div class="menu-secondary-row">
+            <button id="btn-character-shop" type="button" class="btn btn--glass">
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+                <path fill="currentColor" d="M12 12a4.5 4.5 0 1 0-4.5-4.5A4.5 4.5 0 0 0 12 12Zm0 2c-4.42 0-8 2.24-8 5v2h16v-2c0-2.76-3.58-5-8-5Z" />
+              </svg>
+              <span>Characters</span>
+            </button>
+
+            <button id="btn-rope-shop" type="button" class="btn btn--glass">
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+                <path fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" d="M4 19C9 15 11 9 20 5" />
+                <circle cx="20" cy="5" r="2.2" fill="currentColor" />
+              </svg>
+              <span>Ropes</span>
+            </button>
+
+            <button id="btn-settings" type="button" class="btn btn--glass">
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+                <path fill="currentColor" d="M19.14 12.94a7.99 7.99 0 0 0 .06-.94c0-.32-.02-.63-.06-.94l2.03-1.58a.5.5 0 0 0 .12-.64l-1.92-3.32a.5.5 0 0 0-.6-.22l-2.39.96a7.2 7.2 0 0 0-1.62-.94l-.36-2.54a.5.5 0 0 0-.5-.42h-3.84a.5.5 0 0 0-.5.42l-.36 2.54c-.58.23-1.12.54-1.62.94l-2.39-.96a.5.5 0 0 0-.6.22L2.71 8.84a.5.5 0 0 0 .12.64l2.03 1.58c-.04.31-.06.62-.06.94s.02.63.06.94l-2.03 1.58a.5.5 0 0 0-.12.64l1.92 3.32c.13.22.39.31.6.22l2.39-.96c.5.4 1.04.71 1.62.94l.36 2.54c.04.24.25.42.5.42h3.84c.25 0 .46-.18.5-.42l.36-2.54c.58-.23 1.12-.54 1.62-.94l2.39.96c.22.09.47 0 .6-.22l1.92-3.32a.5.5 0 0 0-.12-.64l-2.03-1.58ZM12 15.5A3.5 3.5 0 1 1 15.5 12 3.5 3.5 0 0 1 12 15.5Z" />
+              </svg>
+              <span>Settings</span>
+            </button>
+          </div>
+
+          <p class="control-hints">
+            Hold to Swing &bull; Swipe to Steer &bull; Double-Tap Air Zip
+          </p>
+        </footer>
+      </section>
+
+      <!-- In-Game HUD -->
+      <section id="hud" class="hud-layer" hidden aria-label="Gameplay HUD">
+        <div class="hud-top">
+          <div class="hud-loot">
+            <div class="stat-pill stat-pill--coin">
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+                <circle cx="12" cy="12" r="9" fill="currentColor" />
+              </svg>
+              <span id="hud-coins" class="tabular-num">0</span>
+            </div>
+            <div class="stat-pill stat-pill--diamond">
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+                <path fill="currentColor" d="M12 2 4 9.5 12 22l8-12.5L12 2Z" />
+              </svg>
+              <span id="hud-diamonds" class="tabular-num">0</span>
+            </div>
+          </div>
+
+          <div class="hud-distance-wrap">
+            <div id="hud-distance" class="hud-distance tabular-num">0 m</div>
+            <div id="biome-toast" class="biome-toast" aria-live="polite">
+              <span class="biome-toast__eyebrow">ENTERING DISTRICT</span>
+              <span id="biome-toast-name" class="biome-toast__name">Manhattan Downtown</span>
+            </div>
+          </div>
+
+          <button id="btn-pause" type="button" class="btn btn--icon" aria-label="Pause game">
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+              <rect x="6" y="5" width="4" height="14" rx="1.2" fill="currentColor" />
+              <rect x="14" y="5" width="4" height="14" rx="1.2" fill="currentColor" />
+            </svg>
+          </button>
+        </div>
+
+        <div class="hud-bottom">
+          <div class="hud-bottom-left">
+            <div id="hud-combo" class="combo-badge" hidden>
+              <span id="hud-combo-value" class="tabular-num">x2</span>
+              <span>CHAIN</span>
+            </div>
+            <div id="hud-speed-wrap" class="speed-pill">
+              <span id="hud-speed" class="tabular-num">0</span>
+              <span class="speed-unit">km/h</span>
+            </div>
+          </div>
+
+          <div id="hud-zip" class="zip-pill zip-pill--ready">
+            <span class="zip-pill__label">AIR ZIP</span>
+            <div class="zip-pill__track" aria-hidden="true">
+              <div id="hud-zip-bar" class="zip-pill__fill"></div>
+            </div>
+            <span id="hud-zip-status" class="zip-pill__status">READY</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- Pause Modal -->
+      <dialog id="pause-dialog" class="game-dialog game-dialog--compact" closedby="any" aria-labelledby="pause-title">
+        <div class="dialog-header">
+          <h1 id="pause-title">PAUSED</h1>
+        </div>
+
+        <div class="dialog-body stack">
+          <button id="btn-resume" type="button" class="btn btn--primary" autofocus>Resume</button>
+          <button id="btn-pause-restart" type="button" class="btn btn--glass">Restart Run</button>
+
+          <div class="quick-toggles">
+            <button id="btn-toggle-music" type="button" class="btn btn--glass btn--toggle" aria-pressed="true">
+              Music: On
+            </button>
+            <button id="btn-toggle-sfx" type="button" class="btn btn--glass btn--toggle" aria-pressed="true">
+              SFX: On
+            </button>
+          </div>
+
+          <button id="btn-pause-menu" type="button" class="btn btn--ghost">Main Menu</button>
+        </div>
+      </dialog>
+
+      <!-- Character Shop Modal -->
+      <dialog id="character-shop-dialog" class="game-dialog game-dialog--shop" closedby="any" aria-labelledby="char-shop-title">
+        <div class="dialog-header">
+          <div>
+            <h1 id="char-shop-title">CHARACTER SHOP</h1>
+            <span class="cosmetic-badge">COSMETIC ONLY</span>
+          </div>
+          <div class="dialog-header-right">
+            <div class="stat-pill stat-pill--coin">
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+                <circle cx="12" cy="12" r="9" fill="currentColor" />
+              </svg>
+              <span id="char-shop-coins" class="tabular-num">0</span>
+            </div>
+            <button id="btn-close-char-shop" type="button" class="btn btn--icon" aria-label="Close character shop" autofocus>
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+                <path stroke="currentColor" stroke-width="2.4" stroke-linecap="round" d="M6 6l12 12M18 6 6 18" />
+              </svg>
+            </button>
+          </div>
+        </div>
+
+        <div class="shop-layout">
+          <div class="shop-stage">
+            <div id="char-preview-container" class="shop-preview-host"></div>
+            <p class="shop-drag-hint">Drag to rotate 3D hero</p>
+            <div class="shop-selected-info">
+              <div class="shop-selected-head">
+                <h2 id="char-preview-name">Classic Web Hero</h2>
+                <span class="cosmetic-badge">COSMETIC ONLY</span>
+              </div>
+              <p id="char-preview-desc"></p>
+              <button id="char-preview-action" type="button" class="btn btn--primary">EQUIPPED</button>
+            </div>
+          </div>
+
+          <div id="character-list" class="shop-grid" role="list"></div>
+        </div>
+      </dialog>
+
+      <!-- Rope Shop Modal -->
+      <dialog id="rope-shop-dialog" class="game-dialog game-dialog--shop" closedby="any" aria-labelledby="rope-shop-title">
+        <div class="dialog-header">
+          <div>
+            <h1 id="rope-shop-title">ROPE SHOP</h1>
+            <span class="cosmetic-badge">COSMETIC ONLY</span>
+          </div>
+          <div class="dialog-header-right">
+            <div class="stat-pill stat-pill--coin">
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+                <circle cx="12" cy="12" r="9" fill="currentColor" />
+              </svg>
+              <span id="rope-shop-coins" class="tabular-num">0</span>
+            </div>
+            <button id="btn-close-rope-shop" type="button" class="btn btn--icon" aria-label="Close rope shop" autofocus>
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+                <path stroke="currentColor" stroke-width="2.4" stroke-linecap="round" d="M6 6l12 12M18 6 6 18" />
+              </svg>
+            </button>
+          </div>
+        </div>
+
+        <div class="shop-layout">
+          <div class="shop-stage">
+            <div id="rope-preview-container" class="shop-preview-host"></div>
+            <p class="shop-drag-hint">Drag to rotate 3D tether</p>
+            <div class="shop-selected-info">
+              <div class="shop-selected-head">
+                <h2 id="rope-preview-name">Classic White Web</h2>
+                <span class="cosmetic-badge">COSMETIC ONLY</span>
+              </div>
+              <p id="rope-preview-desc"></p>
+              <button id="rope-preview-action" type="button" class="btn btn--primary">EQUIPPED</button>
+            </div>
+          </div>
+
+          <div id="rope-list" class="shop-grid" role="list"></div>
+        </div>
+      </dialog>
+
+      <!-- Settings Modal -->
+      <dialog id="settings-dialog" class="game-dialog game-dialog--compact" closedby="any" aria-labelledby="settings-title">
+        <div class="dialog-header">
+          <h1 id="settings-title">SETTINGS</h1>
+          <button id="btn-close-settings" type="button" class="btn btn--icon" aria-label="Close settings" autofocus>
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+              <path stroke="currentColor" stroke-width="2.4" stroke-linecap="round" d="M6 6l12 12M18 6 6 18" />
+            </svg>
+          </button>
+        </div>
+
+        <div class="dialog-body stack">
+          <div class="setting-field">
+            <div class="setting-label-row">
+              <label for="slider-music-volume">Music Volume</label>
+              <span id="label-music-value" class="tabular-num">70%</span>
+            </div>
+            <input id="slider-music-volume" type="range" min="0" max="100" step="1" value="70" />
+          </div>
+
+          <div class="setting-field">
+            <div class="setting-label-row">
+              <label for="slider-sfx-volume">SFX Volume</label>
+              <span id="label-sfx-value" class="tabular-num">85%</span>
+            </div>
+            <input id="slider-sfx-volume" type="range" min="0" max="100" step="1" value="85" />
+          </div>
+
+          <div class="setting-row">
+            <span>Graphics Quality</span>
+            <button id="btn-quality-toggle" type="button" class="btn btn--glass">High</button>
+          </div>
+
+          <div class="setting-row">
+            <span>HUD Speedometer</span>
+            <button id="btn-speed-toggle" type="button" class="btn btn--glass">On</button>
+          </div>
+
+          <hr class="dialog-divider" />
+
+          <button id="btn-reset-save" type="button" class="btn btn--danger">Reset Save Data</button>
+        </div>
+      </dialog>
+
+      <!-- Confirm Reset Modal -->
+      <dialog id="confirm-reset-dialog" class="game-dialog game-dialog--compact" closedby="closerequest" aria-labelledby="confirm-reset-title">
+        <div class="dialog-header">
+          <h1 id="confirm-reset-title">RESET SAVE DATA?</h1>
+        </div>
+        <div class="dialog-body stack">
+          <p class="confirm-copy">
+            This clears your best distance, coins, diamonds, and unlocked characters and ropes.
+          </p>
+          <div class="confirm-actions">
+            <button id="btn-confirm-reset-cancel" type="button" class="btn btn--glass" autofocus>Cancel</button>
+            <button id="btn-confirm-reset-confirm" type="button" class="btn btn--danger">Reset</button>
+          </div>
+        </div>
+      </dialog>
+
+      <!-- Game Over Modal -->
+      <dialog id="game-over-dialog" class="game-dialog game-dialog--compact" closedby="none" aria-labelledby="gameover-title">
+        <div class="dialog-header">
+          <div>
+            <h1 id="gameover-title">WIPEOUT!</h1>
+            <p id="gameover-reason" class="gameover-reason">Missed the skyline!</p>
+          </div>
+          <span id="gameover-new-record" class="record-badge" hidden>NEW RECORD!</span>
+        </div>
+
+        <div class="dialog-body stack">
+          <div class="gameover-stats">
+            <div class="gameover-stat-card gameover-stat-card--hero">
+              <span class="stat-label">DISTANCE</span>
+              <strong id="gameover-distance" class="tabular-num">0 m</strong>
+            </div>
+            <div class="gameover-stat-card">
+              <span class="stat-label">BEST</span>
+              <strong id="gameover-best" class="tabular-num">0 m</strong>
+            </div>
+            <div class="gameover-stat-card">
+              <span class="stat-label">COINS</span>
+              <strong id="gameover-coins" class="tabular-num">0</strong>
+            </div>
+            <div class="gameover-stat-card">
+              <span class="stat-label">DIAMONDS</span>
+              <strong id="gameover-diamonds" class="tabular-num">0</strong>
+            </div>
+          </div>
+
+          <button id="btn-revive" type="button" class="btn btn--diamond" autofocus>
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+              <path fill="currentColor" d="M12 2 4 9.5 12 22l8-12.5L12 2Z" />
+            </svg>
+            <span id="btn-revive-label">CONTINUE (1 Diamond)</span>
+          </button>
+          <p id="revive-hint" class="revive-hint" aria-live="polite"></p>
+
+          <button id="btn-gameover-restart" type="button" class="btn btn--primary">RESTART</button>
+          <button id="btn-gameover-menu" type="button" class="btn btn--ghost">MAIN MENU</button>
+        </div>
+      </dialog>
+    </div>
+
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>
