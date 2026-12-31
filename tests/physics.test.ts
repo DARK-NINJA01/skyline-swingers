@@ -319,6 +319,62 @@ describe('SwingPhysics simulation', () => {
     expect(snapState.isSnapSwing).toBe(false);
   });
 
+  it('allows holding Space + KeyD (holdAttach + steerX) and 150ms attach buffer to latch onto anchor entering range while steering', () => {
+    // 1. Holding Space + KeyD while waiting for an anchor to enter range
+    const input = new InputController();
+    const holdState = createInitialPlayerState();
+    holdState.pos = { x: 0, y: 24, z: 0 };
+    holdState.vel = { x: 0, y: 0, z: -25 };
+
+    const farRightAnchor: AnchorPoint = { id: 'far-r', x: 8, y: 38, z: -40, kind: 'building' };
+    input.onKeyDown('Space', 0);
+    input.onKeyDown('KeyD', 0);
+
+    const frame1 = input.consumeFrame(16);
+    expect(frame1.holdAttach).toBe(true);
+    expect(frame1.steerX).toBe(1);
+
+    const e1 = stepPhysics(holdState, frame1, [farRightAnchor], [], [], 0.016);
+    expect(e1.attached).toBe(false);
+
+    // Hold for several frames (>150ms total) while steering right until anchor enters <=38m
+    let latched = false;
+    for (let i = 0; i < 6; i++) {
+      const f = input.consumeFrame(32 + i * 40);
+      const evt = stepPhysics(holdState, f, [farRightAnchor], [], [], 0.04);
+      if (evt.attached) {
+        latched = true;
+        break;
+      }
+    }
+    expect(latched).toBe(true);
+    expect(holdState.mode).toBe('SWINGING');
+    expect(holdState.activeAnchor?.id).toBe('far-r');
+
+    // 2. Early-press 150ms attach buffer preserved while steering (steerX: 1)
+    const bufferState = createInitialPlayerState();
+    bufferState.pos = { x: 0, y: 24, z: 0 };
+    bufferState.vel = { x: 0, y: 0, z: -25 };
+
+    const b1 = stepPhysics(
+      bufferState,
+      emptyInput({ attachJustPressed: true, holdAttach: false, steerX: 1 }),
+      [farRightAnchor],
+      [],
+      [],
+      0.016,
+    );
+    expect(b1.attached).toBe(false);
+    expect(bufferState.attachBufferTimer).toBeGreaterThan(0);
+
+    stepPhysics(bufferState, emptyInput({ steerX: 1 }), [farRightAnchor], [], [], 0.04);
+    expect(bufferState.attachBufferTimer).toBeGreaterThan(0);
+    stepPhysics(bufferState, emptyInput({ steerX: 1 }), [farRightAnchor], [], [], 0.04);
+    const b4 = stepPhysics(bufferState, emptyInput({ steerX: 1 }), [farRightAnchor], [], [], 0.04);
+    expect(b4.attached).toBe(true);
+    expect(bufferState.mode).toBe('SWINGING');
+  });
+
   it('clamps large dt spikes (dt = 2.0) internally to 0.05s so displacement stays bounded', () => {
     const state = createInitialPlayerState();
     state.pos = { x: 0, y: 28, z: 0 };

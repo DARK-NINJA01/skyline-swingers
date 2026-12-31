@@ -376,15 +376,10 @@ export function stepPhysics(
         releaseSwing(state, events);
       }
     } else {
-      const activeSwipeSteering = Math.abs(state.steerInput) > 0.25 && !input.attachJustPressed;
-      if (activeSwipeSteering && state.mode === 'AIRBORNE') {
-        state.attachBufferTimer = 0;
-      }
-
       const wantsAttach =
         input.attachJustPressed ||
-        (state.attachBufferTimer > 0 && !activeSwipeSteering) ||
-        (input.holdAttach && !activeSwipeSteering && state.mode !== 'ZIPPING');
+        state.attachBufferTimer > 0 ||
+        (input.holdAttach && state.mode !== 'ZIPPING');
 
       if (wantsAttach) {
         const candidate = selectBestAnchor(state.pos, state.vel, state.steerInput, anchors);
